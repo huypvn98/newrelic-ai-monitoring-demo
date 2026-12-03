@@ -18,7 +18,6 @@ spec:
         app: ai-chatbot
         version: v1
     spec:
-      # Add imagePullSecrets to pull from private Docker Hub
       containers:
       - name: chatbot
         image: huypvn98/python:withoutnewrelic

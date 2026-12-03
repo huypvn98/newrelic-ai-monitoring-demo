@@ -21,9 +21,6 @@ spec:
         app: backend-api     
     spec:
       terminationGracePeriodSeconds: 30    
-      # Add imagePullSecrets to pull from private Docker Hub
-      imagePullSecrets:
-      - name: dockerhub-secret
 
       containers:
         - name: backend-api

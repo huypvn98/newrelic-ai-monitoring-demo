@@ -109,9 +109,6 @@ configure_system() {
     echo 'net.ipv6.conf.all.forwarding = 1' | sudo tee -a /etc/sysctl.conf
     sudo sysctl -p
     
-    # Configure iptables to use legacy mode (if needed)
-    sudo update-alternatives --set iptables /usr/sbin/iptables-legacy
-    sudo update-alternatives --set ip6tables /usr/sbin/ip6tables-legacy
     
     print_success "System configured for K3s"
 }
