@@ -1,10 +1,12 @@
 #!/bin/bash
-# Build and push Docker images
+# Build Docker images and load them into the local K3s cluster
 # Usage: ./script.sh [with-newrelic|without-newrelic]
+# Set PUSH=true to push to Docker Hub instead (requires docker login as DOCKER_USER)
 
 set -euo pipefail
 
-DOCKER_USER="taloc"
+DOCKER_USER="${DOCKER_USER:-huypvn98}"
+PUSH="${PUSH:-false}"
 
 # Accepts 'with-newrelic' or 'without-newrelic' as the first argument
 MODE="${1:-without-newrelic}"
@@ -24,14 +26,18 @@ services=(
 )
 
 for service in "${services[@]}"; do
-  dir="${service%%|*}"
-  image="${service##*|}"
+  image="$DOCKER_USER/$service:$TAG"
 
-  echo "=== Building $image from $dir using $DOCKERFILE_NAME ==="
-  docker build -t "$DOCKER_USER/$image:$TAG" -f "$dir/$DOCKERFILE_NAME" "$dir"
+  echo "=== Building $image using $DOCKERFILE_NAME ==="
+  docker build -t "$image" -f "$service/$DOCKERFILE_NAME" "$service"
 
-  echo "=== Pushing $image ==="
-  docker push "$DOCKER_USER/$image:$TAG"
+  if [[ "$PUSH" == "true" ]]; then
+    echo "=== Pushing $image ==="
+    docker push "$image"
+  else
+    echo "=== Importing $image into K3s ==="
+    docker save "$image" | sudo k3s ctr images import -
+  fi
 done
 
-echo "✅ All images built and pushed successfully!"
+echo "✅ All images built successfully!"

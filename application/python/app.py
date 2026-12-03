@@ -8,7 +8,9 @@ import newrelic.agent
 newrelic.agent.initialize()
 
 app = Flask(__name__)
-openai.api_key = os.getenv('OPENAI_API_KEY')
+# The openai client reads OPENAI_API_KEY and OPENAI_API_BASE from the environment,
+# so pointing OPENAI_API_BASE at Ollama's /v1 endpoint is enough to use a local model.
+LLM_MODEL = os.getenv('LLM_MODEL', 'gpt-4')
 
 @newrelic.agent.function_trace()
 @app.route('/chat', methods=['POST'])
@@ -18,7 +20,7 @@ def chat():
         
         # OpenAI API call - automatically instrumented by New Relic
         response = openai.ChatCompletion.create(
-            model="gpt-4",
+            model=LLM_MODEL,
             messages=[
                 {"role": "system", "content": "You are a helpful assistant."},
                 {"role": "user", "content": user_message}

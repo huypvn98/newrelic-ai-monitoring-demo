@@ -19,21 +19,21 @@ spec:
         version: v1
     spec:
       # Add imagePullSecrets to pull from private Docker Hub
-      imagePullSecrets:
-      - name: dockerhub-secret
-
       containers:
       - name: chatbot
-        image: taloc/python:withoutnewrelic
+        image: huypvn98/python:withoutnewrelic
+        imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 5000
           name: http
         env:
+        # Ollama exposes an OpenAI-compatible API; it ignores the key but the client requires one
+        - name: OPENAI_API_BASE
+          value: "http://ollama.default.svc.cluster.local:11434/v1"
         - name: OPENAI_API_KEY
-          valueFrom:
-            secretKeyRef:
-              name: ai-secrets
-              key: openai-api-key
+          value: "ollama"
+        - name: LLM_MODEL
+          value: "llama3.2:1b"
         resources:
           requests:
             memory: "256Mi"

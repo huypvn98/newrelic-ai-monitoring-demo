@@ -27,8 +27,8 @@ spec:
 
       containers:
         - name: frontend
-          image: taloc/react-crud-app:withoutnewrelic
-          imagePullPolicy: Always
+          image: huypvn98/react-crud-app:withoutnewrelic
+          imagePullPolicy: IfNotPresent
           ports:
             - name: app
               containerPort: 5000

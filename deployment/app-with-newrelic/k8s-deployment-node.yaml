@@ -26,8 +26,8 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: frontend
-          image: taloc/react-crud-app:withnewrelic
-          imagePullPolicy: Always
+          image: huypvn98/react-crud-app:withnewrelic
+          imagePullPolicy: IfNotPresent
           ports:
             - name: app
               containerPort: 5000

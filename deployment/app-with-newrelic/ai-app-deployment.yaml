@@ -24,16 +24,19 @@ spec:
     spec:
       containers:
       - name: chatbot
-        image: taloc/python:withnewrelic
+        image: huypvn98/python:withnewrelic
+        imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 5000
           name: http
         env:
+        # Ollama exposes an OpenAI-compatible API; it ignores the key but the client requires one
+        - name: OPENAI_API_BASE
+          value: "http://ollama.default.svc.cluster.local:11434/v1"
         - name: OPENAI_API_KEY
-          valueFrom:
-            secretKeyRef:
-              name: ai-secrets
-              key: openai-api-key
+          value: "ollama"
+        - name: LLM_MODEL
+          value: "llama3.2:1b"
         - name: NEW_RELIC_CONFIG_FILE
           value: "/etc/newrelic/newrelic.ini"
         - name: NEW_RELIC_APP_NAME
