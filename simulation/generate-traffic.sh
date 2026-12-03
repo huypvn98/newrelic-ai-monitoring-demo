@@ -22,10 +22,12 @@ for i in $(seq 1 "$ROUNDS"); do
 
   curl -s -o /dev/null -w "list users      %{http_code}\n" "$BASE/api/v1/users"
 
-  id=$(curl -s -X POST "$BASE/api/v1/users" -H "Content-Type: application/json" \
-        -d "{\"firstName\":\"Load\",\"lastName\":\"Test$i\",\"email\":\"load$i-$RANDOM@example.com\"}" \
-        | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
-  echo "create user     id=${id:-none}"
+  # The create endpoint only returns a message, so look the new id up by email
+  email="load$i-$RANDOM@example.com"
+  curl -s -o /dev/null -w "create user     %{http_code}\n" -X POST "$BASE/api/v1/users" \
+    -H "Content-Type: application/json" \
+    -d "{\"firstName\":\"Load\",\"lastName\":\"Test$i\",\"email\":\"$email\"}"
+  id=$(curl -s "$BASE/api/v1/users" | grep -o "\"id\":[0-9]*,[^}]*\"email\":\"$email\"" | grep -o '^"id":[0-9]*' | cut -d: -f2)
   if [[ -n "${id:-}" ]]; then
     curl -s -o /dev/null -w "get user        %{http_code}\n" "$BASE/api/v1/users/$id"
     curl -s -o /dev/null -w "delete user     %{http_code}\n" -X DELETE "$BASE/api/v1/users/$id"
