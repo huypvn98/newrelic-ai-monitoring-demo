@@ -74,9 +74,14 @@ This demo consists of three main services:
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/LocTaRND/newrelic-ai-monitoring-demo.git
+git clone https://github.com/huypvn98/newrelic-ai-monitoring-demo.git
 cd newrelic-ai-monitoring-demo
 ```
+
+This repository is a fork of `LocTaRND/newrelic-ai-monitoring-demo` for the assignment
+"Monitoring with New Relic AI". The chatbot talks to a local Ollama model instead of the
+OpenAI API, and the images are loaded straight into K3s, so no OpenAI key and no Docker Hub
+account are needed. The report with screenshots is in the [Document](Document) folder.
 
 ### 2. Set Up K3s Cluster
 ```bash
@@ -92,9 +97,8 @@ chmod +x deploy-postgresql-helm.sh
 ./deploy-postgresql-helm.sh
 ```
 
-### 4. Build and Push docker applications image into Docker registry
+### 4. Build the application images and load them into K3s
 ```bash
-# Create your secrets based on the template
 cd ../application
 chmod +x script.sh
 # Without integration with New Relic
@@ -103,27 +107,43 @@ chmod +x script.sh
 ./script.sh with-newrelic
 ```
 
+The script imports the images into K3s. Run it with `PUSH=true DOCKER_USER=<your user>` to
+push them to Docker Hub instead.
 
-### 5. Configure Secrets
+### 5. Start the local LLM (Ollama)
 ```bash
-# Create your secrets based on the template
-cd ..
-cp deployment/secrets/secrets.yaml.template deployment/secrets/secrets.yaml
-# Then update the secrets into the secrets.yaml file
-# Edit the secrets file with your actual values
+cd ../deployment/ollama
+chmod +x setup-ollama.sh
+./setup-ollama.sh            # pulls llama3.2:1b, pass another model name to change it
 ```
+
+### 6. Configure Secrets
+```bash
+cd ..
+chmod +x create-secrets.sh
+NEW_RELIC_LICENSE_KEY=<your ingest license key> ./create-secrets.sh
+```
+
+This writes `secrets/secrets.yaml` and `newrelic/values.yaml`; both are git-ignored.
 
 ⚠️ **Never commit `secrets.yaml` to version control. Rotate secrets regularly and follow your organization's security policies.**
 
-### 6. Deploy Applications
+### 7. Deploy Applications
 ```bash
-cd deployment
 # Without New Relic
 chmod +x script.sh
 ./script.sh apply force # for run the first time or if you want to always deploy
 # With New Relic
 chmod +x script-with-newrelic.sh
 ./script-with-newrelic.sh apply force # for run the first time or if you want to always deploy
+```
+
+### 8. Generate traffic
+```bash
+kubectl port-forward svc/frontend 5000:80 &
+cd ../simulation
+chmod +x generate-traffic.sh
+./generate-traffic.sh 50     # user CRUD, simulated errors and chatbot questions
 ```
 
 ## 🛠️ Local Development

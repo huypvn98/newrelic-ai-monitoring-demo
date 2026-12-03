@@ -1,0 +1,99 @@
+$ kubectl get nodes -o wide
+NAME               STATUS   ROLES                  AGE   VERSION        INTERNAL-IP     EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION   CONTAINER-RUNTIME
+ip-172-31-40-235   Ready    control-plane,master   66m   v1.30.8+k3s1   172.31.40.235   <none>        Ubuntu 24.04.5 LTS   7.0.0-1018-aws   containerd://1.7.23-k3s2
+
+$ docker --version
+Docker version 29.10.1, build c48360f
+
+$ helm version --short
+v3.22.1+gd6c1a0e
+
+$ kubectl get pods -n database
+NAME           READY   STATUS    RESTARTS      AGE
+postgresql-0   2/2     Running   2 (50m ago)   64m
+
+$ kubectl get pods -n default -o wide
+NAME                           READY   STATUS    RESTARTS   AGE   IP           NODE               NOMINATED NODE   READINESS GATES
+ai-chatbot-6bcf5f64cc-kn7rd    1/1     Running   0          19m   10.42.0.40   ip-172-31-40-235   <none>           <none>
+backend-api-64546cbf8d-4wbvz   1/1     Running   0          31m   10.42.0.34   ip-172-31-40-235   <none>           <none>
+frontend-868dccd567-cc4k7      1/1     Running   0          31m   10.42.0.35   ip-172-31-40-235   <none>           <none>
+ollama-8668fccbf7-m9vkc        1/1     Running   0          25m   10.42.0.39   ip-172-31-40-235   <none>           <none>
+
+$ kubectl get svc -n default
+NAME                 TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
+ai-chatbot-service   ClusterIP   10.43.83.79     <none>        80/TCP         47m
+backend-api          NodePort    10.43.200.196   <none>        80:31080/TCP   47m
+frontend             ClusterIP   10.43.187.205   <none>        80/TCP         47m
+kubernetes           ClusterIP   10.43.0.1       <none>        443/TCP        66m
+ollama               ClusterIP   10.43.251.158   <none>        11434/TCP      64m
+
+$ kubectl get pods -n newrelic
+NAME                                                      READY   STATUS    RESTARTS   AGE
+newrelic-bundle-k8s-agents-operator-5b7c4848d9-q9hds      1/1     Running   0          32m
+newrelic-bundle-kube-state-metrics-6ffbb6cfb6-vtfzj       1/1     Running   0          32m
+newrelic-bundle-newrelic-prometheus-agent-0               1/1     Running   0          32m
+newrelic-bundle-nri-kube-events-74869db5b6-jsrzt          2/2     Running   0          32m
+newrelic-bundle-nri-metadata-injection-796746b67b-4lrpm   1/1     Running   0          32m
+newrelic-bundle-nrk8s-controlplane-qmbgr                  2/2     Running   0          32m
+newrelic-bundle-nrk8s-ksm-866b8cbbff-9q4zl                2/2     Running   0          32m
+newrelic-bundle-nrk8s-kubelet-g86c2                       2/2     Running   0          32m
+
+$ kubectl get daemonsets -n newrelic
+NAME                                 DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR            AGE
+newrelic-bundle-nrk8s-controlplane   1         1         1       1            1           kubernetes.io/os=linux   32m
+newrelic-bundle-nrk8s-kubelet        1         1         1       1            1           kubernetes.io/os=linux   32m
+
+$ helm list -A
+NAME           	NAMESPACE  	REVISION	UPDATED                                	STATUS  	CHART                        	APP VERSION
+newrelic-bundle	newrelic   	1       	2026-12-03 15:51:57.005894308 +0000 UTC	deployed	nri-bundle-8.0.40            	           
+postgresql     	database   	1       	2026-12-03 15:19:45.878758547 +0000 UTC	deployed	postgresql-18.12.31          	18.7.0     
+traefik        	kube-system	1       	2026-12-03 15:18:33.235016929 +0000 UTC	deployed	traefik-27.0.201+up27.0.2    	v2.11.10   
+traefik-crd    	kube-system	1       	2026-12-03 15:18:30.487565381 +0000 UTC	deployed	traefik-crd-27.0.201+up27.0.2	v2.11.10   
+
+$ kubectl get instrumentation -n newrelic
+NAME                              AGE   PODSMATCHING   PODSINJECTED   PODSNOTREADY   PODSOUTDATED   PODSHEALTHY   PODSUNHEALTHY
+newrelic-dotnet-instrumentation   31m                                                                             
+newrelic-nodejs-instrumentation   31m                                                                             
+newrelic-python-instrumentation   31m                                                                             
+
+$ kubectl exec deploy/ollama -- ollama list
+NAME           ID              SIZE      MODIFIED       
+llama3.2:1b    baf6a787fdff    1.3 GB    48 minutes ago    
+
+$ kubectl exec -n database postgresql-0 -- psql -U postgres -d testdb -c "SELECT * FROM users;"
+ id |         email          | first_name | last_name |          created_at           |          updated_at           | is_active 
+----+------------------------+------------+-----------+-------------------------------+-------------------------------+-----------
+  1 | john.doe@example.com   | John       | Doe       | 2026-12-03 15:20:35.449545+00 | 2026-12-03 15:20:35.449545+00 | t
+  2 | jane.smith@example.com | Jane       | Smith     | 2026-12-03 15:20:35.456107+00 | 2026-12-03 15:20:35.456107+00 | t
+  3 | admin@example.com      | Admin      | User      | 2026-12-03 15:20:35.461595+00 | 2026-12-03 15:20:35.461595+00 | t
+(3 rows)
+
+
+$ tail traffic.log
+chat            200 16.874939s
+--- round 54/150
+list users      200
+create user     200
+get user        200
+delete user     200
+simulate-business-logic-error 500
+chat            200 3.045855s
+--- round 55/150
+list users      200
+create user     200
+get user        200
+delete user     200
+simulate-error 500
+active
+active
+
+$ grep -c "^--- round" traffic.log
+150
+$ grep -c "^chat  *200" traffic.log
+150
+$ grep -E "^simulate" traffic.log | sort | uniq -c
+     30 simulate-bad-request 500
+     30 simulate-business-logic-error 500
+     30 simulate-database-error 500
+     30 simulate-error 500
+     30 simulate-warning 200
